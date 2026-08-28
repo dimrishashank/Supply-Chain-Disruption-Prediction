@@ -1,0 +1,88 @@
+[
+  {
+    "id": 1,
+    "start_date": "2020-03-02",
+    "end_date": "2020-09-28",
+    "resources_affected": [
+      "DRAM",
+      "Neon",
+      "Copper",
+      "Lithium"
+    ],
+    "description": "COVID-19 supply chain collapse",
+    "severity": 0.8,
+    "event_flags": {
+      "export_ban": 0,
+      "war_conflict": 0,
+      "sanction": 0,
+      "trade_restriction": 1
+    }
+  },
+  {
+    "id": 2,
+    "start_date": "2021-01-04",
+    "end_date": "2021-12-27",
+    "resources_affected": [
+      "DRAM",
+      "Neon"
+    ],
+    "description": "Global chip shortage",
+    "severity": 0.9,
+    "event_flags": {
+      "export_ban": 0,
+      "war_conflict": 0,
+      "sanction": 0,
+      "trade_restriction": 1
+    }
+  },
+  {
+    "id": 3,
+    "start_date": "2022-02-28",
+    "end_date": "2022-09-26",
+    "resources_affected": [
+      "Neon",
+      "DRAM"
+    ],
+    "description": "Ukraine/Russia conflict — Neon supply crisis",
+    "severity": 0.95,
+    "event_flags": {
+      "export_ban": 0,
+      "war_conflict": 1,
+      "sanction": 1,
+      "trade_restriction": 1
+    }
+  },
+  {
+    "id": 4,
+    "start_date": "2023-04-03",
+    "end_date": "2023-09-25",
+    "resources_affected": [
+      "Copper",
+      "Lithium"
+    ],
+    "description": "China export restrictions on critical minerals",
+    "severity": 0.7,
+    "event_flags": {
+      "export_ban": 1,
+      "war_conflict": 0,
+      "sanction": 1,
+      "trade_restriction": 1
+    }
+  },
+  {
+    "id": 5,
+    "start_date": "2024-01-01",
+    "end_date": "2024-12-30",
+    "resources_affected": [
+      "DRAM"
+    ],
+    "description": "AI boom — DRAM/HBM tightening",
+    "severity": 0.85,
+    "event_flags": {
+      "export_ban": 0,
+      "war_conflict": 0,
+      "sanction": 0,
+      "trade_restriction": 0
+    }
+  }
+]
