@@ -1,4 +1,4 @@
-﻿# 🔗 Supply Chain Disruption Risk Intelligence Framework
+# 🔗 Supply Chain Disruption Risk Intelligence Framework
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python)](https://www.python.org/)
 [![XGBoost](https://img.shields.io/badge/Model-XGBoost-orange.svg)](https://xgboost.readthedocs.io/)
@@ -28,6 +28,10 @@
 
 ## 🏗️ Architecture & Pipeline
 
+<p align="center">
+  <img src="assets/graphics/pipeline-architecture.svg" alt="Supply Chain Risk Intelligence Framework Predictive Pipeline" width="100%"/>
+</p>
+
 `mermaid
 graph TD
     A[Multi-Source Data Ingestion<br/>Prices, News, Trade Alerts, Macro Indices] --> B[Feature Engineering Engine<br/>Moving Averages, Volatility, Entity Clustering]
@@ -38,38 +42,6 @@ graph TD
 `
 
 ---
-
-## 🚀 Quick Start
-
-### 1. Prerequisites & Installation
-`ash
-# Clone the repository
-git clone https://github.com/dimrishashank/Supply-Chain-Disruption-Prediction.git
-cd Supply-Chain-Disruption-Prediction
-
-# Install required dependencies
-pip install -r requirements.txt
-`
-
-### 2. Generate Data & Train Models
-`ash
-# Generate curated feature dataset
-python scripts/generate_data.py
-
-# Benchmark & train models (XGBoost, FT-Transformer, TabPFN)
-python scripts/train_models.py
-`
-
-### 3. Launch the Interactive Dashboard
-`ash
-python scripts/run_dashboard.py
-# Or directly via streamlit:
-streamlit run src/dashboard/app.py
-`
-*The dashboard will launch in your browser at http://localhost:8501*
-
----
-
 ## 📁 Project Structure
 
 `ash

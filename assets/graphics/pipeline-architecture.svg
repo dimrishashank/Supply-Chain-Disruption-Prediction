@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="100%" height="auto">
+  <defs>
+    <linearGradient id="scBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080C14"/>
+      <stop offset="100%" stop-color="#111326"/>
+    </linearGradient>
+    <linearGradient id="purpleGlowLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7F00FF"/>
+      <stop offset="100%" stop-color="#E100FF"/>
+    </linearGradient>
+    <linearGradient id="cyanPurpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F2FE"/>
+      <stop offset="100%" stop-color="#9333EA"/>
+    </linearGradient>
+    <pattern id="scGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1E293B" stroke-width="0.5" stroke-opacity="0.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="960" height="400" rx="12" fill="url(#scBg)"/>
+  <rect width="960" height="400" rx="12" fill="url(#scGrid)"/>
+  <rect x="1" y="1" width="958" height="398" rx="11" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+  <rect x="0" y="0" width="960" height="3" fill="url(#purpleGlowLine)"/>
+
+  <!-- Title Header -->
+  <g transform="translate(40, 36)">
+    <rect width="210" height="20" rx="4" fill="#0F172A" stroke="#A855F7" stroke-opacity="0.5" stroke-width="1"/>
+    <circle cx="8" cy="10" r="2.5" fill="#C084FC"/>
+    <text x="16" y="14" font-family="'SF Mono', Consolas, monospace" font-size="9" fill="#C084FC" letter-spacing="1">PREDICTIVE ML PIPELINE</text>
+    <text x="0" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">
+      Supply Chain Disruption Forecasting &amp; Explainable AI Architecture
+    </text>
+  </g>
+
+  <!-- ================= 5 PIPELINE STAGES ================= -->
+
+  <!-- Stage 1: Market Data Ingestion -->
+  <g transform="translate(40, 120)">
+    <rect width="155" height="220" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect width="155" height="26" rx="8" fill="#1E293B"/>
+    <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#93C5FD">[01] INGESTION</text>
+    
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Commodity Feeds</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• DRAM Spot Pricing</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Neon Export Volumes</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Copper &amp; Lithium Index</text>
+
+    <!-- Mini Visual: Data Feeds -->
+    <rect x="25" y="130" width="105" height="65" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1"/>
+    <line x1="35" y1="148" x2="115" y2="148" stroke="#38BDF8" stroke-width="1.5"/>
+    <line x1="35" y1="162" x2="95" y2="162" stroke="#A855F7" stroke-width="1.5"/>
+    <line x1="35" y1="176" x2="105" y2="176" stroke="#10B981" stroke-width="1.5"/>
+  </g>
+
+  <!-- Connector 1 -->
+  <path d="M 195 230 L 225 230" stroke="#A855F7" stroke-width="1.8" stroke-dasharray="3 3"/>
+  <polygon points="228,230 223,227 223,233" fill="#A855F7"/>
+
+  <!-- Stage 2: Feature Engineering -->
+  <g transform="translate(230, 120)">
+    <rect width="165" height="220" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect width="165" height="26" rx="8" fill="#1E293B"/>
+    <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#C084FC">[02] ENGINEERING</text>
+    
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Signal Extraction</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• 4-Week Horizon Target</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Lead Time Variance</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Inventory Buffer Ratios</text>
+
+    <!-- Mini Visual: Signal wave -->
+    <rect x="25" y="130" width="115" height="65" rx="5" fill="#0F172A" stroke="#C084FC" stroke-width="1"/>
+    <path d="M 35 168 Q 55 140, 75 165 T 115 150 T 130 165" fill="none" stroke="#C084FC" stroke-width="2"/>
+    <circle cx="115" cy="150" r="3" fill="#00F2FE"/>
+  </g>
+
+  <!-- Connector 2 -->
+  <path d="M 395 230 L 425 230" stroke="#A855F7" stroke-width="1.8" stroke-dasharray="3 3"/>
+  <polygon points="428,230 423,227 423,233" fill="#A855F7"/>
+
+  <!-- Stage 3: Dual ML Models -->
+  <g transform="translate(425, 120)">
+    <rect width="165" height="220" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect width="165" height="26" rx="8" fill="#1E293B"/>
+    <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#E879F9">[03] PREDICTIVE ML</text>
+    
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Dual Benchmark</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• XGBoost Classifiers</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• PyTorch Neural Nets</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• ROC-AUC &amp; F1 Metric</text>
+
+    <!-- Mini Visual: Decision Tree + Neural Nodes -->
+    <rect x="25" y="130" width="115" height="65" rx="5" fill="#0F172A" stroke="#E100FF" stroke-width="1"/>
+    <circle cx="82" cy="142" r="4" fill="#E100FF"/>
+    <line x1="82" y1="146" x2="62" y2="162" stroke="#E100FF" stroke-width="1.5"/>
+    <line x1="82" y1="146" x2="102" y2="162" stroke="#E100FF" stroke-width="1.5"/>
+    <circle cx="62" cy="162" r="3.5" fill="#38BDF8"/>
+    <circle cx="102" cy="162" r="3.5" fill="#38BDF8"/>
+    <line x1="62" y1="165" x2="52" y2="182" stroke="#38BDF8" stroke-width="1.5"/>
+    <line x1="102" y1="165" x2="112" y2="182" stroke="#38BDF8" stroke-width="1.5"/>
+    <circle cx="52" cy="182" r="3" fill="#10B981"/>
+    <circle cx="112" cy="182" r="3" fill="#10B981"/>
+  </g>
+
+  <!-- Connector 3 -->
+  <path d="M 590 230 L 620 230" stroke="#A855F7" stroke-width="1.8" stroke-dasharray="3 3"/>
+  <polygon points="623,230 618,227 618,233" fill="#A855F7"/>
+
+  <!-- Stage 4: SHAP Explainability -->
+  <g transform="translate(620, 120)">
+    <rect width="145" height="220" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect width="145" height="26" rx="8" fill="#1E293B"/>
+    <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#00F2FE">[04] EXPLAINABLE AI</text>
+    
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">SHAP Engine</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• TreeExplainer Values</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Global Attribution</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Local Waterfall Plots</text>
+
+    <!-- Mini Visual: Horizontal SHAP Bars -->
+    <rect x="25" y="130" width="95" height="65" rx="5" fill="#0F172A" stroke="#00F2FE" stroke-width="1"/>
+    <rect x="35" y="145" width="45" height="6" rx="2" fill="#00F2FE"/>
+    <rect x="35" y="157" width="60" height="6" rx="2" fill="#E100FF"/>
+    <rect x="35" y="169" width="30" height="6" rx="2" fill="#10B981"/>
+    <rect x="35" y="181" width="50" height="6" rx="2" fill="#FBBF24"/>
+  </g>
+
+  <!-- Connector 4 -->
+  <path d="M 765 230 L 795 230" stroke="#A855F7" stroke-width="1.8" stroke-dasharray="3 3"/>
+  <polygon points="798,230 793,227 793,233" fill="#A855F7"/>
+
+  <!-- Stage 5: Streamlit Interface -->
+  <g transform="translate(795, 120)">
+    <rect width="130" height="220" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect width="130" height="26" rx="8" fill="#1E293B"/>
+    <text x="10" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#10B981">[05] DASHBOARD</text>
+    
+    <text x="10" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Streamlit App</text>
+    <text x="10" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Risk Heatmap</text>
+    <text x="10" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Scenario Simulator</text>
+    <text x="10" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Interactive Plots</text>
+
+    <!-- Mini Visual: Streamlit Dashboard -->
+    <rect x="15" y="130" width="100" height="65" rx="4" fill="#0F172A" stroke="#10B981" stroke-width="1"/>
+    <rect x="15" y="130" width="100" height="12" rx="4" fill="#1E293B"/>
+    <circle cx="23" cy="136" r="2" fill="#F43F5E"/>
+    <circle cx="29" cy="136" r="2" fill="#FBBF24"/>
+    <circle cx="35" cy="136" r="2" fill="#10B981"/>
+    <path d="M 25 170 L 45 152 L 65 160 L 95 145" fill="none" stroke="#FF4B4B" stroke-width="1.8"/>
+  </g>
+
+  <!-- Bottom Legend -->
+  <text x="40" y="375" font-family="'SF Mono', Consolas, monospace" font-size="9" fill="#475569">
+    TARGET HORIZON: 4-WEEK LEAD TIME • COMMODITY SCOPE: DRAM, NEON, COPPER, LITHIUM
+  </text>
+</svg>
