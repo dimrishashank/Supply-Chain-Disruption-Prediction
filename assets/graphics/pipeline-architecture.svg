@@ -41,10 +41,10 @@
     <rect width="155" height="26" rx="8" fill="#1E293B"/>
     <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#93C5FD">[01] INGESTION</text>
     
-    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Commodity Feeds</text>
-    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• DRAM Spot Pricing</text>
-    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Neon Export Volumes</text>
-    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Copper &amp; Lithium Index</text>
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Market &amp; Policy Feeds</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Yahoo: HG=F, LIT, MU, LIN</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Macro ^VIX Volatility</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Trade &amp; Event Alerts</text>
 
     <!-- Mini Visual: Data Feeds -->
     <rect x="25" y="130" width="105" height="65" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1"/>
@@ -63,10 +63,10 @@
     <rect width="165" height="26" rx="8" fill="#1E293B"/>
     <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#C084FC">[02] ENGINEERING</text>
     
-    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Signal Extraction</text>
-    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• 4-Week Horizon Target</text>
-    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Lead Time Variance</text>
-    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Inventory Buffer Ratios</text>
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Causal Features (18)</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• 4-Week Ahead Target</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• Volatility &amp; Drawdown</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• shift(4) Risk Memory</text>
 
     <!-- Mini Visual: Signal wave -->
     <rect x="25" y="130" width="115" height="65" rx="5" fill="#0F172A" stroke="#C084FC" stroke-width="1"/>
@@ -84,10 +84,10 @@
     <rect width="165" height="26" rx="8" fill="#1E293B"/>
     <text x="12" y="17" font-family="'SF Mono', Consolas, monospace" font-size="9" font-weight="700" fill="#E879F9">[03] PREDICTIVE ML</text>
     
-    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">Dual Benchmark</text>
-    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• XGBoost Classifiers</text>
-    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• PyTorch Neural Nets</text>
-    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• ROC-AUC &amp; F1 Metric</text>
+    <text x="12" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F8FAFC">3-Model Benchmark</text>
+    <text x="12" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• XGBoost &amp; LightGBM</text>
+    <text x="12" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• FT-Transformer (PyTorch)</text>
+    <text x="12" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">• ROC-AUC &amp; PR-AUC</text>
 
     <!-- Mini Visual: Decision Tree + Neural Nodes -->
     <rect x="25" y="130" width="115" height="65" rx="5" fill="#0F172A" stroke="#E100FF" stroke-width="1"/>

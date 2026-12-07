@@ -1,34 +1,25 @@
-# ============================================================
-# Supply Chain Risk Intelligence Framework — Dependencies
-# ============================================================
-
-# ── Core Data & ML ──────────────────────────────────────────
+# Core Data & ML
 pandas>=2.0
-numpy>=1.24
-scikit-learn>=1.3
+numpy>=1.26
+scikit-learn>=1.4
 scipy>=1.11
+yfinance>=0.2.40
 
-# ── ML Models ───────────────────────────────────────────────
+# ML & Deep Learning Models
 xgboost>=2.0
-torch>=2.0
+lightgbm>=4.0
+torch>=2.1
 tab-transformer-pytorch>=0.3
-tabpfn>=2.0
 
-# ── Explainability ──────────────────────────────────────────
+# Explainability
 shap>=0.46
 
-# ── Visualisation ───────────────────────────────────────────
-matplotlib>=3.7
-seaborn>=0.12
-plotly>=5.15
+# Visualisation & Dashboard
+matplotlib>=3.8
+seaborn>=0.13
+plotly>=5.18
+streamlit>=1.35
 
-# ── Dashboard ───────────────────────────────────────────────
-streamlit>=1.30
-
-# ── Utilities ───────────────────────────────────────────────
-pyyaml>=6.0
-python-dotenv>=1.0
+# Utilities & Testing
 joblib>=1.3
-
-# ── Testing ─────────────────────────────────────────────────
 pytest>=7.0

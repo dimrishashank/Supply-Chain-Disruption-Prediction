@@ -1,123 +1,157 @@
-# 🔗 Supply Chain Disruption Risk Intelligence Framework
+# Supply Chain Disruption Prediction System
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python)](https://www.python.org/)
-[![XGBoost](https://img.shields.io/badge/Model-XGBoost-orange.svg)](https://xgboost.readthedocs.io/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C.svg?logo=pytorch)](https://pytorch.org/)
-[![SHAP](https://img.shields.io/badge/Explainability-SHAP-green.svg)](https://shap.readthedocs.io/)
-[![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B.svg?logo=streamlit)](https://streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+**Author:** Shashank Dimri  
+**Project Type:** Solo End-to-End Machine Learning & Econometric Risk Intelligence System
 
-> **📋 Case Study: Semiconductor Industry & Critical Mineral Resources**
-> 
-> Global supply chains are increasingly vulnerable to geopolitical tensions, natural disasters, export bans, and demand shocks. This framework applies predictive machine learning and explainable AI (SHAP) to forecast supply-chain disruptions before they cascade — enabling proactive risk mitigation for critical commodities like **DRAM, Neon, Copper, and Lithium**.
+An end-to-end early-warning machine learning system for forecasting **4-week-ahead critical material supply chain disruptions** across four strategic commodities (**Copper**, **Lithium**, **DRAM**, and **Neon**) using real historical market prices, macro volatility (`^VIX`), trade-policy alerts, and causal historical disruption signals — backed by `TreeExplainer` SHAP attributions and an interactive 4-page Streamlit dashboard.
 
 ---
 
-## ✨ Key Features
-
-| Feature | Description |
-|---------|-------------|
-| 🏭 **Multi-Commodity Monitoring** | Ingests and monitors high-frequency market indicators for DRAM, Neon, Copper, and Lithium simultaneously. |
-| 🤖 **Predictive ML Risk Scoring** | Formulates binary disruption classification within an early-warning **4-week horizon**. |
-| 📊 **Model Benchmarking** | Compares Gradient Boosted Trees (**XGBoost**), Attention-based Deep Learning (**FT-Transformer**), and Foundation Models (**TabPFN**). |
-| 🔍 **Explainable AI (SHAP)** | Feature attribution via SHAP summary plots, waterfall breakdowns, and global importance rankings. |
-| 📈 **Executive Streamlit Dashboard** | 4-page interactive UI for real-time risk scores, scenario analysis, model explainability, and historical case studies. |
-| 🗓️ **Curated Disruption Catalog** | Evaluated against major real-world disruptions (COVID-19 lockdowns, global chip shortage, Russia-Ukraine neon crisis). |
-
----
-
-## 🏗️ Architecture & Pipeline
+## Architecture Overview
 
 <p align="center">
-  <img src="assets/graphics/pipeline-architecture.svg" alt="Supply Chain Risk Intelligence Framework Predictive Pipeline" width="100%"/>
+  <img src="assets/graphics/pipeline-architecture.svg" alt="Supply Chain Disruption Forecasting & Explainable AI Architecture" width="100%"/>
 </p>
 
-`mermaid
-graph TD
-    A[Multi-Source Data Ingestion<br/>Prices, News, Trade Alerts, Macro Indices] --> B[Feature Engineering Engine<br/>Moving Averages, Volatility, Entity Clustering]
-    B --> C[Binary Label Generator<br/>4-Week Horizon Disruption Catalog]
-    C --> D[Model Benchmark & Training<br/>XGBoost / FT-Transformer / TabPFN]
-    D --> E[Explainability Engine<br/>SHAP Summary & Attributions]
-    E --> F[Interactive Streamlit Dashboard<br/>Risk Overview, Timeline, Case Studies]
-`
+## Key Highlights
+
+- **Real Market & Policy Data Pipeline:** Fetches weekly market series from Yahoo Finance (`HG=F`, `LIT`, `MU`, `LIN`, and macro `^VIX`), integrates curated trade-policy alerts and historical ground-truth disruption events (2018–2024), and builds a consolidated weekly panel (`1,308` labeled samples across 4 resources, zero missing values).
+- **Zero Target Leakage:** Uses 18 scale-invariant causal features (`price_change_4w`, `price_volatility_12w`, `drawdown_12w`, `volume_ratio_4w`, `vix_close`, `vix_ma_4w`, `country_concentration`, 4-week-lagged `shift(4)` disruption history, and trade/export policy indicators) and excludes raw non-stationary price/volume levels from model inputs.
+- **Chronological Evaluation:** Trained and evaluated on a strict date-based 80/20 chronological split (`1,044` training rows / `264` out-of-sample test rows spanning all 4 commodities) with validation-only F1 decision-threshold tuning.
+- **Multi-Model Comparison:** Benchmarks **XGBoost**, **LightGBM**, and **FT-Transformer** (`tab-transformer-pytorch`) on identical splits with Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, and training latency.
+- **Real Explainability & Interactive UI:** Computes full `(1308, 18)` per-sample SHAP values (`outputs/shap/shap_values.npz`) and serves them live in a 4-page Streamlit application (`src/dashboard/app.py`) alongside historical disruption case studies backed directly by `data/processed/labeled_dataset.csv`.
 
 ---
-## 📁 Project Structure
 
-`ash
+## Monitored Commodities & Data Sources
+
+| Commodity | Proxy Ticker | Source | Samples (`labeled_dataset.csv`) |
+|---|---|---|---|
+| **Copper** | `HG=F` | Yahoo Finance | 327 weekly rows |
+| **Lithium** | `LIT` | Yahoo Finance | 327 weekly rows |
+| **DRAM** | `MU` | Yahoo Finance | 327 weekly rows |
+| **Neon** | `LIN` | Yahoo Finance | 327 weekly rows |
+| **Macro Volatility** | `^VIX` | Yahoo Finance | Paired weekly macro series |
+
+- **Labeled Date Span:** `2018-04-02` to `2024-07-01` (`1,308` total rows: `504` positives / `804` negatives)
+- **Disruption Ground Truth:** 8 documented historical supply-chain disruption events (2018–2024) in [`config/settings.py`](config/settings.py) and [`data/events/disruption_catalog.json`](data/events/disruption_catalog.json), paired with trade restriction and policy shock records in `data/raw/`.
+
+---
+
+## Causal Feature Schema (18 Model Inputs)
+
+All tree and transformer models operate exclusively on these 18 scale-invariant features:
+
+- **Price & Market Dynamics:** `price_change_4w`, `price_change_12w`, `price_volatility_4w`, `price_volatility_12w`, `price_momentum`, `price_acceleration`, `drawdown_12w`, `volume_ratio_4w`
+- **Macro Volatility (`^VIX`):** `vix_close`, `vix_ma_4w`, `vix_change_4w`
+- **Supply & Trade Policy Exposure:** `country_concentration`, `trade_restriction_active`, `export_restriction_active`, `policy_shock_active`
+- **Lagged Causal Disruption Memory (`shift(4)`):** `past_disruption_weeks`, `historical_risk_score`, `time_since_last_disruption`
+
+Top global SHAP drivers (`outputs/shap/feature_importance.csv`): `time_since_last_disruption` (`2.0768`), `vix_ma_4w` (`1.1594`), `price_volatility_12w` (`0.6438`), `country_concentration` (`0.4727`), `past_disruption_weeks` (`0.4598`), `historical_risk_score` (`0.4434`), `vix_change_4w` (`0.3950`), `price_momentum` (`0.2931`), `vix_close` (`0.2228`).
+
+---
+
+## Benchmark Results (Chronological Hold-Out Test Split)
+
+Evaluated on the `264`-row out-of-sample chronological test set (`outputs/evaluation_report.csv`):
+
+| Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC | PR-AUC | Train Time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **XGBoost** | **0.8068** | **0.9535** | 0.4556 | **0.6165** | **0.8526** | **0.8315** | **0.22 s** |
+| **LightGBM** | 0.7955 | 0.8750 | 0.4667 | 0.6087 | 0.8368 | 0.7901 | 1.52 s |
+| **FT-Transformer** | 0.6288 | 0.4630 | **0.5556** | 0.5051 | 0.6265 | 0.4210 | 74.02 s |
+
+<p align="center">
+  <img src="outputs/roc_curves.png" alt="ROC Curves Across Evaluated Models" width="48%"/>
+  <img src="outputs/shap/bar_plot.png" alt="Global SHAP Feature Importance" width="48%"/>
+</p>
+
+---
+
+## Project Structure
+
+```text
 SupplyChainDisruption/
+├── assets/
+│   └── graphics/pipeline-architecture.svg
 ├── config/
-│   └── settings.py              # Central configuration (paths, params, events)
+│   ├── __init__.py
+│   └── settings.py                  # Paths, tickers, disruption catalog, model hyperparameters
 ├── data/
-│   ├── raw/                     # Multi-source time-series feeds
-│   ├── processed/               # Feature-engineered datasets & labels
-│   └── events/                  # Historical disruption event catalog
-├── models/                      # Trained model artifacts (.pkl)
+│   ├── events/disruption_catalog.json
+│   ├── processed/                   # feature_dataset.csv, labeled_dataset.csv, risk_scores.csv, risk_timeline.csv
+│   └── raw/                         # Commodity finance/GDELT/weekly CSVs, macro_vix.csv, trade alerts, ground truth
+├── models/                          # Saved xgboost_model.pkl, lightgbm_model.pkl, ft_transformer_model.pkl
 ├── outputs/
-│   ├── roc_curves.png           # Model ROC evaluation curves
-│   ├── pr_curves.png            # Precision-Recall curves
-│   ├── confusion_matrices.png   # Multi-model confusion matrices
-│   ├── evaluation_report.csv    # Benchmark metrics comparison table
-│   └── shap/                    # SHAP summary & bar importance plots
+│   ├── evaluation_report.csv        # Benchmark metrics across XGBoost, LightGBM, FT-Transformer
+│   ├── roc_curves.png
+│   ├── pr_curves.png
+│   ├── confusion_matrices.png
+│   └── shap/                        # feature_importance.csv, bar_plot.png, summary_plot.png, shap_values.npz
 ├── scripts/
-│   ├── generate_data.py         # Data generation pipeline launcher
-│   ├── train_models.py          # Unified model training & evaluation
-│   └── run_dashboard.py         # Streamlit dashboard launcher
+│   ├── generate_data.py             # Fetch/consolidate real datasets & engineer causal features/labels
+│   ├── train_models.py              # Chronological split training, evaluation plots, global SHAP
+│   ├── run_inference.py             # Batch risk scoring & per-sample (1308, 18) SHAP matrix generation
+│   └── run_dashboard.py             # Launcher for the 4-page Streamlit dashboard
 ├── src/
-│   ├── data/                    # Data fetchers & dataset consolidation
-│   ├── features/                # Pipeline & volatility transforms
-│   ├── labels/                  # Binary disruption label generators
-│   ├── models/                  # XGBoost, TabPFN, FT-Transformer trainers
-│   ├── explainability/          # SHAP explainability layer
-│   └── dashboard/               # Streamlit multi-page dashboard app
-├── requirements.txt             # Python dependencies
-└── README.md                    # Project documentation
-`
+│   ├── data/                        # Finance, GDELT, trade alerts, ground truth & consolidation modules
+│   ├── features/                    # Price, macro, event, trade policy, and lagged causal features
+│   ├── labels/                      # 4-week ahead disruption label generation
+│   ├── models/                      # XGBoost, LightGBM, FT-Transformer, trainer & evaluator
+│   ├── explainability/              # TreeExplainer / KernelExplainer SHAP plots and attribution helpers
+│   └── dashboard/app.py             # 4-page interactive Streamlit dashboard
+├── tests/
+│   └── test_pipeline.py             # Automated data integrity, schema, artifact & Streamlit AppTest suite
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
 
 ---
 
-## 🧠 Methodology & Benchmark Results
+## Quickstart
 
-### 1. Multi-Model Benchmark Comparison
-Three diverse architectures were benchmarked on strict chronological splits:
+### 1. Install Dependencies
 
-| Architecture | Model Family | F1 Score | ROC-AUC | PR-AUC | Key Advantage |
-|:---|:---|:---:|:---:|:---:|:---|
-| **XGBoost** | Gradient Boosted Trees | **0.713** | **0.871** | **0.764** | Best tabular generalization & low inference latency |
-| **FT-Transformer** | Deep Tabular Attention | 0.684 | 0.832 | 0.718 | Captures non-linear feature interactions |
-| **TabPFN** | Prior-Fitted Network | 0.672 | 0.825 | 0.705 | Zero-shot hyperparameter tuning |
+```bash
+pip install -r requirements.txt
+```
 
-<div align="center">
-  <img src="outputs/roc_curves.png" width="48%" alt="ROC Curves">
-  <img src="outputs/pr_curves.png" width="48%" alt="PR Curves">
-  <p><em>Model Performance: ROC curves (left) and Precision-Recall curves (right) across benchmarked models.</em></p>
-</div>
+### 2. Run the Full Pipeline
 
-<div align="center">
-  <img src="outputs/confusion_matrices.png" width="70%" alt="Confusion Matrices">
-  <p><em>Confusion matrices comparing prediction accuracy and false positive rates.</em></p>
-</div>
+```bash
+# 1. Build consolidated dataset, causal features, and 4-week ahead labels
+python scripts/generate_data.py
 
----
+# 2. Train XGBoost, LightGBM, and FT-Transformer + generate evaluation curves & SHAP plots
+python scripts/train_models.py
 
-## 🔍 Model Explainability (SHAP)
+# 3. Compute risk timeline predictions and per-sample SHAP matrix
+python scripts/run_inference.py
 
-To ensure enterprise trustworthiness, SHAP (SHapley Additive exPlanations) is integrated to provide both global feature attribution and individual prediction breakdowns:
+# 4. Run automated verification suite (data, models, artifacts, and all 4 dashboard pages)
+pytest -v
+```
 
-<div align="center">
-  <img src="outputs/shap/summary_plot.png" width="80%" alt="SHAP Summary Plot">
-  <p><em>Global SHAP beeswarm summary plot illustrating feature impact on disruption risk.</em></p>
-</div>
+### 3. Launch the Interactive Dashboard
 
-- **Key Risk Drivers:** 4-week price volatility, geopolitical concentration index, inventory drawdown rate, and negative trade sentiment.
+```bash
+python scripts/run_dashboard.py
+```
 
----
+Or run Streamlit directly:
 
-## 📜 License
-This project is open source and available under the [MIT License](LICENSE).
+```bash
+streamlit run src/dashboard/app.py
+```
 
 ---
 
-<div align="center">
-  <b>Developed by <a href="https://github.com/dimrishashank">Shashank Dimri</a></b>
-</div>
+## Testing
+
+[`tests/test_pipeline.py`](tests/test_pipeline.py) verifies:
+1. Raw data loaders return valid, populated schemas (`test_raw_loaders_return_real_columns`).
+2. Processed dataset integrity with zero missing values and no future-label leakage (`test_labeled_dataset_integrity_and_no_leakage`).
+3. All saved models match the 18-feature schema (`test_all_saved_models_align_with_feature_schema`).
+4. Inference risk timelines and non-object `shap_values.npz` artifacts exist and match shape (`test_shap_and_inference_artifacts_present`).
+5. All 4 pages of the Streamlit dashboard render cleanly via `AppTest` with zero runtime exceptions (`test_streamlit_dashboard_all_pages_error_free`).

@@ -1,52 +1,23 @@
 """
-Price Feature Extraction
-========================
-Derives technical price indicators per resource from raw weekly price data.
-
-Features generated:
-    - price_ma_7, price_ma_30         : Rolling moving averages
-    - price_change_7d, price_change_30d : Percentage price change
-    - price_volatility_14d, price_volatility_30d : Rolling standard deviation
-    - price_momentum                  : (MA7 - MA30) / MA30
-    - price_acceleration              : Week-over-week change in price_change_7d
+Market & Macro Feature Extraction
+=================================
+Derives strictly causal weekly technical indicators per resource from
+market price, trading volume, and CBOE Volatility Index (^VIX).
 """
 
 from __future__ import annotations
 
-import pandas as pd
+import sys
+import os
 import numpy as np
+import pandas as pd
 
-import sys, os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from config.settings import PRICE_FEATURES
 
 
 def extract_price_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Compute price-derived features for each resource in *df*.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Must contain at least ``date``, ``resource``, and ``price`` columns.
-        The dataframe should be sorted by ``(resource, date)``.
-
-    Returns
-    -------
-    pd.DataFrame
-        Copy of *df* with the following columns appended:
-        ``price_ma_7``, ``price_ma_30``, ``price_change_7d``,
-        ``price_change_30d``, ``price_volatility_14d``,
-        ``price_volatility_30d``, ``price_momentum``,
-        ``price_acceleration``.
-
-    Notes
-    -----
-    Rolling calculations are performed **per resource** so that each
-    resource's history is treated independently.  Rows at the beginning
-    of each resource's time-series will have NaN for features that
-    require a look-back window longer than the available history.
-    """
-
+    """Compute causal rolling price, volume, drawdown, and VIX features."""
     required = {"date", "resource", "price"}
     missing = required - set(df.columns)
     if missing:
@@ -55,43 +26,64 @@ def extract_price_features(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     out = out.sort_values(["resource", "date"]).reset_index(drop=True)
 
-    ma_windows: list[int] = PRICE_FEATURES["ma_windows"]          # [7, 30]
-    vol_windows: list[int] = PRICE_FEATURES["volatility_windows"]  # [14, 30]
-    chg_windows: list[int] = PRICE_FEATURES["change_windows"]      # [7, 30]
+    ma_windows: list[int] = PRICE_FEATURES["ma_windows"]          # [4, 12]
+    vol_windows: list[int] = PRICE_FEATURES["volatility_windows"]  # [4, 12]
+    chg_windows: list[int] = PRICE_FEATURES["change_windows"]      # [4, 12]
 
-    grouped = out.groupby("resource")["price"]
+    grouped_price = out.groupby("resource")["price"]
 
-    # ── Moving averages ─────────────────────────────────────────
+    # Weekly returns for scale-invariant volatility
+    out["_weekly_ret"] = grouped_price.transform(lambda s: s.pct_change())
+
     for w in ma_windows:
-        out[f"price_ma_{w}"] = grouped.transform(
+        out[f"price_ma_{w}w"] = grouped_price.transform(
             lambda s: s.rolling(window=w, min_periods=1).mean()
         )
 
-    # ── Price change (%) ────────────────────────────────────────
     for w in chg_windows:
-        out[f"price_change_{w}d"] = grouped.transform(
+        out[f"price_change_{w}w"] = grouped_price.transform(
             lambda s: s.pct_change(periods=w) * 100.0
         )
 
-    # ── Price volatility (rolling std) ──────────────────────────
     for w in vol_windows:
-        out[f"price_volatility_{w}d"] = grouped.transform(
-            lambda s: s.rolling(window=w, min_periods=2).std()
+        out[f"price_volatility_{w}w"] = out.groupby("resource")["_weekly_ret"].transform(
+            lambda s: s.rolling(window=w, min_periods=2).std() * np.sqrt(52.0) * 100.0
         )
 
-    # ── Momentum: (MA7 - MA30) / MA30 ──────────────────────────
-    ma7_col = f"price_ma_{ma_windows[0]}"   # price_ma_7
-    ma30_col = f"price_ma_{ma_windows[1]}"  # price_ma_30
+    ma_fast = f"price_ma_{ma_windows[0]}w"
+    ma_slow = f"price_ma_{ma_windows[1]}w"
     out["price_momentum"] = np.where(
-        out[ma30_col] != 0,
-        (out[ma7_col] - out[ma30_col]) / out[ma30_col],
+        out[ma_slow] != 0,
+        (out[ma_fast] - out[ma_slow]) / out[ma_slow] * 100.0,
         0.0,
     )
 
-    # ── Acceleration: WoW change in price_change_7d ─────────────
-    chg_7d_col = f"price_change_{chg_windows[0]}d"  # price_change_7d
-    out["price_acceleration"] = out.groupby("resource")[chg_7d_col].transform(
-        lambda s: s.diff()
+    chg_fast = f"price_change_{chg_windows[0]}w"
+    out["price_acceleration"] = out.groupby("resource")[chg_fast].transform(lambda s: s.diff())
+
+    # 12-week drawdown from rolling high (%)
+    roll_high = grouped_price.transform(lambda s: s.rolling(window=12, min_periods=1).max())
+    out["drawdown_12w"] = np.where(
+        roll_high != 0,
+        (out["price"] - roll_high) / roll_high * 100.0,
+        0.0,
     )
 
+    # Volume spike ratio relative to 4-week rolling mean
+    if "volume" in out.columns:
+        vol_ma4 = out.groupby("resource")["volume"].transform(
+            lambda s: s.rolling(window=4, min_periods=1).mean()
+        )
+        out["volume_ratio_4w"] = np.where(vol_ma4 > 0, out["volume"] / vol_ma4, 1.0)
+
+    # Macro VIX rolling context
+    if "vix_close" in out.columns:
+        out["vix_ma_4w"] = out.groupby("resource")["vix_close"].transform(
+            lambda s: s.rolling(window=4, min_periods=1).mean()
+        )
+        out["vix_change_4w"] = out.groupby("resource")["vix_close"].transform(
+            lambda s: s.pct_change(periods=4) * 100.0
+        )
+
+    out = out.drop(columns=["_weekly_ret"])
     return out

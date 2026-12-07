@@ -1,114 +1,88 @@
+"""
+Historical Ground Truth Curation
+================================
+Synchronizes historical disruption event records from config.settings
+into JSON catalog, summary CSV, and weekly timeline ground truth.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import os
 import pandas as pd
-from pathlib import Path
 
-# Paths
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from config.settings import (
+    RAW_DATA_DIR, EVENTS_DATA_DIR, DISRUPTION_EVENTS, RESOURCES,
+    DATA_START_DATE, DATA_END_DATE, FREQUENCY,
+)
 
-# Meticulously researched historical event dataset for 2018-2025
-# Contains ground truth labels for our machine learning model.
-# Sources: Reuters, Bloomberg, OECD, USITC.
-GROUND_TRUTH_EVENTS = [
-    {
-        "Resource": "DRAM",
-        "Start_Date": "2019-07-04",
-        "End_Date": "2019-11-22",
-        "Reason": "Japan-South Korea Trade Dispute",
-        "Severity": 0.6,
-        "Region": "Asia",
-        "Primary_Impact": "Japan restricted exports of 3 critical chemicals needed by Samsung and SK Hynix, causing DRAM price spikes.",
-        "Source_Category": "Trade_Dispute"
-    },
-    {
-        "Resource": "DRAM",
-        "Start_Date": "2020-03-02",
-        "End_Date": "2020-09-28",
-        "Reason": "COVID-19 Supply Chain Collapse",
-        "Severity": 0.8,
-        "Region": "Global",
-        "Primary_Impact": "Global lockdowns disrupted semiconductor logistics and raw material supply.",
-        "Source_Category": "Pandemic"
-    },
-    {
-        "Resource": "DRAM",
-        "Start_Date": "2021-01-04",
-        "End_Date": "2021-12-27",
-        "Reason": "Global Chip Shortage",
-        "Severity": 0.9,
-        "Region": "Global",
-        "Primary_Impact": "Unprecedented demand combined with logistical bottlenecks caused severe chip shortages globally.",
-        "Source_Category": "Demand_Shock"
-    },
-    {
-        "Resource": "Neon",
-        "Start_Date": "2022-02-24",
-        "End_Date": "2022-12-31",
-        "Reason": "Russia-Ukraine War",
-        "Severity": 0.95,
-        "Region": "Eastern Europe",
-        "Primary_Impact": "Ukraine produced ~50% of the world's semiconductor-grade neon. Invasion halted Cryoin and Ingas production.",
-        "Source_Category": "War"
-    },
-    {
-        "Resource": "Copper",
-        "Start_Date": "2023-10-23",
-        "End_Date": "2024-02-28",
-        "Reason": "Cobre Panama Mine Protests & Closure",
-        "Severity": 0.7,
-        "Region": "Latin America",
-        "Primary_Impact": "Massive protests led to the closure of First Quantum's mine in Panama, removing 1% of global copper supply.",
-        "Source_Category": "Political_Instability"
-    },
-    {
-        "Resource": "Lithium",
-        "Start_Date": "2022-01-01",
-        "End_Date": "2022-11-30",
-        "Reason": "EV Demand Boom & Supply Deficit",
-        "Severity": 0.85,
-        "Region": "Global",
-        "Primary_Impact": "Explosive growth in EV manufacturing outpaced lithium mine capacity, causing massive price spikes.",
-        "Source_Category": "Demand_Shock"
-    }
-]
 
-def curate_ground_truth():
+def curate_ground_truth() -> pd.DataFrame:
+    """Export disruption catalog and weekly active disruption timeline."""
     RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    
-    df = pd.DataFrame(GROUND_TRUTH_EVENTS)
-    
-    # Save the catalog
-    out_path = RAW_DATA_DIR / "ground_truth_events.csv"
-    df.to_csv(out_path, index=False)
-    
-    # We also need to map these to the weekly timeline to create binary labels
-    dates = pd.date_range("2018-01-01", "2024-06-30", freq="W-MON")
+    EVENTS_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 1. Sync events/disruption_catalog.json
+    catalog_records = [
+        {
+            "id": evt["id"],
+            "start_date": evt["start"],
+            "end_date": evt["end"],
+            "resources_affected": evt["resources"],
+            "description": evt["description"],
+            "severity": evt["severity"],
+            "event_flags": evt.get("event_flags", {}),
+        }
+        for evt in DISRUPTION_EVENTS
+    ]
+    with open(EVENTS_DATA_DIR / "disruption_catalog.json", "w", encoding="utf-8") as f:
+        json.dump(catalog_records, f, indent=2)
+
+    # 2. Export human-readable ground_truth_events.csv
+    flat_rows = []
+    for evt in DISRUPTION_EVENTS:
+        for res in evt["resources"]:
+            flat_rows.append({
+                "Resource": res,
+                "Start_Date": evt["start"],
+                "End_Date": evt["end"],
+                "Reason": evt["description"],
+                "Severity": evt["severity"],
+            })
+    df_events = pd.DataFrame(flat_rows)
+    df_events.to_csv(RAW_DATA_DIR / "ground_truth_events.csv", index=False)
+
+    # 3. Map to Monday-anchored weekly timeline matching market data
+    dates = pd.date_range(DATA_START_DATE, "2024-07-01", freq=FREQUENCY)
+    df_events["Start_Date"] = pd.to_datetime(df_events["Start_Date"])
+    df_events["End_Date"] = pd.to_datetime(df_events["End_Date"])
+
     all_records = []
-    
-    df['Start_Date'] = pd.to_datetime(df['Start_Date'])
-    df['End_Date'] = pd.to_datetime(df['End_Date'])
-    
-    for resource in ["DRAM", "Neon", "Copper", "Lithium"]:
-        res_events = df[df['Resource'] == resource]
-        
+    for resource in RESOURCES:
+        res_events = df_events[df_events["Resource"] == resource]
         disruption_flag = [0] * len(dates)
-        
+        severity_vals = [0.0] * len(dates)
+
         for _, event in res_events.iterrows():
-            # A week is considered disrupted if it falls within the start and end dates
             for i, d in enumerate(dates):
-                if event['Start_Date'] <= d <= event['End_Date']:
+                if event["Start_Date"] <= d <= event["End_Date"]:
                     disruption_flag[i] = 1
-                    
-        res_df = pd.DataFrame({
-            'date': dates,
-            'resource': resource,
-            'disruption_active': disruption_flag
-        })
-        all_records.append(res_df)
-        
+                    severity_vals[i] = max(severity_vals[i], float(event["Severity"]))
+
+        all_records.append(pd.DataFrame({
+            "date": dates,
+            "resource": resource,
+            "disruption_active": disruption_flag,
+            "event_severity": severity_vals,
+        }))
+
     combined = pd.concat(all_records, ignore_index=True)
     combined.to_csv(RAW_DATA_DIR / "combined_ground_truth.csv", index=False)
-    
-    print(f"Saved ground truth events to {out_path} and timeline mapping to combined_ground_truth.csv")
+    print(f"Saved ground truth timeline ({len(combined)} rows) to combined_ground_truth.csv")
+    return combined
+
 
 if __name__ == "__main__":
     curate_ground_truth()

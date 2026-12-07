@@ -1,7 +1,15 @@
-Resource,Start_Date,End_Date,Reason,Severity,Region,Primary_Impact,Source_Category
-DRAM,2019-07-04,2019-11-22,Japan-South Korea Trade Dispute,0.6,Asia,"Japan restricted exports of 3 critical chemicals needed by Samsung and SK Hynix, causing DRAM price spikes.",Trade_Dispute
-DRAM,2020-03-02,2020-09-28,COVID-19 Supply Chain Collapse,0.8,Global,Global lockdowns disrupted semiconductor logistics and raw material supply.,Pandemic
-DRAM,2021-01-04,2021-12-27,Global Chip Shortage,0.9,Global,Unprecedented demand combined with logistical bottlenecks caused severe chip shortages globally.,Demand_Shock
-Neon,2022-02-24,2022-12-31,Russia-Ukraine War,0.95,Eastern Europe,Ukraine produced ~50% of the world's semiconductor-grade neon. Invasion halted Cryoin and Ingas production.,War
-Copper,2023-10-23,2024-02-28,Cobre Panama Mine Protests & Closure,0.7,Latin America,"Massive protests led to the closure of First Quantum's mine in Panama, removing 1% of global copper supply.",Political_Instability
-Lithium,2022-01-01,2022-11-30,EV Demand Boom & Supply Deficit,0.85,Global,"Explosive growth in EV manufacturing outpaced lithium mine capacity, causing massive price spikes.",Demand_Shock
+Resource,Start_Date,End_Date,Reason,Severity
+DRAM,2019-07-04,2019-11-22,Japan–South Korea semiconductor chemical export restrictions,0.65
+DRAM,2020-03-02,2020-09-28,COVID-19 global manufacturing & logistics collapse,0.85
+Neon,2020-03-02,2020-09-28,COVID-19 global manufacturing & logistics collapse,0.85
+Copper,2020-03-02,2020-09-28,COVID-19 global manufacturing & logistics collapse,0.85
+Lithium,2020-03-02,2020-09-28,COVID-19 global manufacturing & logistics collapse,0.85
+DRAM,2021-01-04,2021-12-27,Global semiconductor wafer & fab capacity shortage,0.9
+Neon,2021-01-04,2021-12-27,Global semiconductor wafer & fab capacity shortage,0.9
+Lithium,2022-01-03,2022-11-28,EV battery demand surge & global lithium carbonate deficit,0.85
+Neon,2022-02-28,2022-12-26,Russia–Ukraine conflict — neon purification halt,0.95
+DRAM,2022-02-28,2022-12-26,Russia–Ukraine conflict — neon purification halt,0.95
+DRAM,2023-08-01,2023-12-25,"China export controls on gallium, germanium, and battery graphite",0.8
+Lithium,2023-08-01,2023-12-25,"China export controls on gallium, germanium, and battery graphite",0.8
+Copper,2023-10-23,2024-02-26,Cobre Panama copper mine protests & production halt,0.75
+DRAM,2024-03-04,2024-06-24,AI/HBM packaging bottleneck & enterprise DRAM tightening,0.8

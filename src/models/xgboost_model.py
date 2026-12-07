@@ -1,166 +1,114 @@
 """
-XGBoost Model — Supply Chain Risk Classification
-==================================================
-Gradient-boosted tree classifier tuned for binary supply-chain
-disruption prediction.  Handles class imbalance automatically
-via ``scale_pos_weight`` computed from the label distribution.
+XGBoost Model — Supply Chain Disruption Classification
+======================================================
+Gradient-boosted tree classifier with class-imbalance weighting and
+validation-calibrated decision threshold (no test leakage).
 """
 
 from __future__ import annotations
 
+import sys
+import os
 import logging
 from pathlib import Path
 from typing import Dict, Optional
 
 import joblib
 import numpy as np
+from sklearn.metrics import f1_score
 from xgboost import XGBClassifier
 
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
-from config.settings import XGBOOST_PARAMS, RANDOM_STATE, MODELS_DIR
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from config.settings import XGBOOST_PARAMS, MODELS_DIR
 
 logger = logging.getLogger(__name__)
 
 
-class XGBoostModel:
-    """XGBoost wrapper for supply-chain risk prediction.
+def _calibrate_threshold(y_true: np.ndarray, y_proba: np.ndarray) -> float:
+    """Select probability threshold maximizing F1 on validation probabilities."""
+    if len(np.unique(y_true)) < 2:
+        return 0.5
+    best_thr, best_f1 = 0.5, -1.0
+    for thr in np.linspace(0.20, 0.80, 25):
+        score = f1_score(y_true, (y_proba >= thr).astype(int), zero_division=0)
+        if score > best_f1:
+            best_f1 = score
+            best_thr = float(thr)
+    return best_thr
 
-    Parameters
-    ----------
-    params : dict, optional
-        Hyperparameters forwarded to ``XGBClassifier``.
-        Falls back to ``config.settings.XGBOOST_PARAMS``.
-    """
+
+class XGBoostModel:
+    """XGBoost wrapper for supply-chain disruption classification."""
 
     def __init__(self, params: Optional[Dict] = None) -> None:
         self.params = params or XGBOOST_PARAMS.copy()
         self.model: Optional[XGBClassifier] = None
         self.feature_names: list[str] = []
+        self.threshold: float = 0.5
 
-    # ── Training ────────────────────────────────────────────────
     def fit(self, X_train: np.ndarray, y_train: np.ndarray) -> "XGBoostModel":
-        """Train the XGBoost classifier.
+        if hasattr(X_train, "columns"):
+            self.feature_names = list(X_train.columns)
 
-        Automatically computes ``scale_pos_weight`` from the class
-        ratio (negative / positive) to handle imbalanced labels.
+        X_arr = np.asarray(X_train, dtype=np.float32)
+        y_arr = np.asarray(y_train, dtype=int)
 
-        Parameters
-        ----------
-        X_train : np.ndarray
-            Training features of shape ``(n_samples, n_features)``.
-        y_train : np.ndarray
-            Binary labels ``{0, 1}`` of shape ``(n_samples,)``.
+        # Tune decision threshold on chronological validation tail (last 20% of train)
+        val_cut = max(1, int(len(X_arr) * 0.8))
+        if val_cut < len(X_arr) and len(np.unique(y_arr[:val_cut])) == 2 and len(np.unique(y_arr[val_cut:])) == 2:
+            n_neg_sub = int(np.sum(y_arr[:val_cut] == 0))
+            n_pos_sub = int(np.sum(y_arr[:val_cut] == 1))
+            sub_params = self.params.copy()
+            sub_params["scale_pos_weight"] = n_neg_sub / max(n_pos_sub, 1)
+            sub_model = XGBClassifier(**sub_params)
+            sub_model.fit(X_arr[:val_cut], y_arr[:val_cut])
+            val_proba = sub_model.predict_proba(X_arr[val_cut:])[:, 1]
+            self.threshold = _calibrate_threshold(y_arr[val_cut:], val_proba)
+        else:
+            self.threshold = 0.5
 
-        Returns
-        -------
-        XGBoostModel
-            Self, for fluent chaining.
-        """
-        try:
-            # Store feature names if DataFrame-like
-            if hasattr(X_train, "columns"):
-                self.feature_names = list(X_train.columns)
+        n_neg = int(np.sum(y_arr == 0))
+        n_pos = int(np.sum(y_arr == 1))
+        full_params = self.params.copy()
+        full_params["scale_pos_weight"] = n_neg / max(n_pos, 1)
 
-            # Compute class imbalance ratio
-            n_negative = int(np.sum(y_train == 0))
-            n_positive = int(np.sum(y_train == 1))
-            scale_pos_weight = n_negative / max(n_positive, 1)
-
-            params = self.params.copy()
-            params["scale_pos_weight"] = scale_pos_weight
-
-            logger.info(
-                "Training XGBoost — %d samples, scale_pos_weight=%.2f",
-                len(y_train),
-                scale_pos_weight,
-            )
-
-            self.model = XGBClassifier(**params)
-            self.model.fit(X_train, y_train)
-
-            logger.info("XGBoost training complete.")
-            return self
-
-        except Exception as exc:
-            logger.error("XGBoost training failed: %s", exc)
-            raise
-
-    # ── Inference ───────────────────────────────────────────────
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Return hard class predictions ``{0, 1}``."""
-        if self.model is None:
-            raise RuntimeError("Model not trained. Call fit() first.")
-        return self.model.predict(X)
+        self.model = XGBClassifier(**full_params)
+        self.model.fit(X_arr, y_arr)
+        return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        """Return probability of class **1** (disruption)."""
         if self.model is None:
             raise RuntimeError("Model not trained. Call fit() first.")
-        probas = self.model.predict_proba(X)
-        return probas[:, 1]
+        X_arr = np.asarray(X, dtype=np.float32)
+        return self.model.predict_proba(X_arr)[:, 1]
 
-    # ── Introspection ──────────────────────────────────────────
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return (self.predict_proba(X) >= self.threshold).astype(int)
+
     def get_feature_importance(self) -> Dict[str, float]:
-        """Return ``{feature_name: importance}`` dict.
-
-        Uses *gain*-based importance from the underlying booster.
-        Falls back to generic ``f0, f1, …`` names when column
-        names are unavailable.
-        """
         if self.model is None:
             raise RuntimeError("Model not trained. Call fit() first.")
-
         importances = self.model.feature_importances_
-        names = (
-            self.feature_names
-            if self.feature_names
-            else [f"f{i}" for i in range(len(importances))]
-        )
+        names = self.feature_names or [f"f{i}" for i in range(len(importances))]
         return dict(zip(names, importances.tolist()))
 
-    # ── Persistence ────────────────────────────────────────────
     def save(self, path: Optional[str | Path] = None) -> Path:
-        """Serialise the trained model to disk via joblib.
-
-        Parameters
-        ----------
-        path : str or Path, optional
-            Destination file.  Defaults to ``models/xgboost_model.pkl``.
-
-        Returns
-        -------
-        Path
-            Absolute path to the saved artefact.
-        """
         if self.model is None:
             raise RuntimeError("Model not trained. Call fit() first.")
-
         path = Path(path) if path else MODELS_DIR / "xgboost_model.pkl"
         path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump({"model": self.model, "feature_names": self.feature_names}, path)
-        logger.info("XGBoost model saved → %s", path)
+        joblib.dump(
+            {"model": self.model, "feature_names": self.feature_names, "threshold": self.threshold},
+            path,
+        )
         return path
 
     @classmethod
     def load(cls, path: Optional[str | Path] = None) -> "XGBoostModel":
-        """Deserialise a previously saved model.
-
-        Parameters
-        ----------
-        path : str or Path, optional
-            Source file.  Defaults to ``models/xgboost_model.pkl``.
-
-        Returns
-        -------
-        XGBoostModel
-            Loaded instance ready for inference.
-        """
         path = Path(path) if path else MODELS_DIR / "xgboost_model.pkl"
         data = joblib.load(path)
-
-        instance = cls()
-        instance.model = data["model"]
-        instance.feature_names = data.get("feature_names", [])
-        logger.info("XGBoost model loaded ← %s", path)
-        return instance
+        inst = cls()
+        inst.model = data["model"]
+        inst.feature_names = data.get("feature_names", [])
+        inst.threshold = float(data.get("threshold", 0.5))
+        return inst

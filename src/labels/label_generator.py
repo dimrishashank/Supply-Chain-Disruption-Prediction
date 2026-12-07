@@ -1,83 +1,58 @@
 """
 Label Generator
 ===============
-Creates binary risk labels for supervised learning.
-
-Label definition
-----------------
-Risk = 1 : A documented supply disruption **begins** within the next
-           LABEL_HORIZON_WEEKS weeks for this resource.
-Risk = 0 : No disruption in the forecast horizon.
+Creates 4-week early-warning binary targets (risk_label = 1 if a
+disruption is active or begins within the next LABEL_HORIZON_WEEKS weeks).
 """
 
-import pandas as pd
-import numpy as np
+from __future__ import annotations
 
-import sys, os
+import sys
+import os
+import pandas as pd
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from config.settings import (
-    DISRUPTION_EVENTS, LABEL_HORIZON_WEEKS, PROCESSED_DATA_DIR,
-)
+from config.settings import LABEL_HORIZON_WEEKS, PROCESSED_DATA_DIR
 from src.features.pipeline import build_dataset
 
 
 def generate_labels(df: pd.DataFrame) -> pd.Series:
-    """Generate binary risk labels for each row using dataset ground truth.
-    
-    Risk = 1 if a documented disruption is active or starts within the next
-    ``LABEL_HORIZON_WEEKS`` weeks.
-    """
-    labels = pd.Series(0, index=df.index, dtype=int)
-    
+    """Compute forward 4-week binary disruption target per resource."""
     if "disruption_active" not in df.columns:
-        print("WARNING: disruption_active not found in dataframe! Returning all 0 labels.")
-        return labels
-        
-    # We group by resource and do a rolling window look-ahead
-    # Since dates are sorted ascending, we can reverse, do rolling max, and reverse back
-    # or just use shift and sum.
-    
-    def look_ahead(group):
-        # Reverse the series so we look into the future
+        raise ValueError("Column 'disruption_active' is required to generate labels.")
+
+    df_sorted = df.sort_values(["resource", "date"])
+
+    def _look_ahead(group: pd.Series) -> pd.Series:
         rev = group[::-1]
-        # Rolling max over horizon
         rolled = rev.rolling(window=LABEL_HORIZON_WEEKS, min_periods=1).max()
-        # Reverse back
         return rolled[::-1]
-        
-    labels = df.groupby('resource')['disruption_active'].transform(look_ahead).fillna(0).astype(int)
-    
-    return labels
+
+    labels = (
+        df_sorted.groupby("resource")["disruption_active"]
+        .transform(_look_ahead)
+        .fillna(0)
+        .astype(int)
+    )
+    return labels.reindex(df.index)
 
 
 def build_labeled_dataset() -> pd.DataFrame:
-    """Build the full labeled dataset: features + binary risk labels.
-
-    Returns
-    -------
-    pd.DataFrame
-        Labeled dataset saved to data/processed/labeled_dataset.csv.
-    """
-    print("\n🏷️  Building labeled dataset...")
+    """Build feature matrix + forward labels and save labeled_dataset.csv."""
+    print("\nBuilding labeled dataset...")
     df = build_dataset()
-
-    # Ensure date column is datetime
     df["date"] = pd.to_datetime(df["date"])
+    df["risk_label"] = generate_labels(df)
 
-    labels = generate_labels(df)
-    df["risk_label"] = labels
+    pos = int(df["risk_label"].sum())
+    neg = len(df) - pos
+    print(f"  Label distribution: Risk=1 -> {pos} ({100 * pos / len(df):.1f}%), "
+          f"Risk=0 -> {neg} ({100 * neg / len(df):.1f}%)")
 
-    pos = int(labels.sum())
-    neg = len(labels) - pos
-    print(f"  Label distribution: Risk=1 → {pos} ({100*pos/len(labels):.1f}%),  "
-          f"Risk=0 → {neg} ({100*neg/len(labels):.1f}%)")
-
-    # Save
     PROCESSED_DATA_DIR.mkdir(parents=True, exist_ok=True)
     out_path = PROCESSED_DATA_DIR / "labeled_dataset.csv"
     df.to_csv(out_path, index=False)
-    print(f"  ✅ Saved to {out_path.name}")
-
+    print(f"  Saved {out_path.name}")
     return df
 
 
