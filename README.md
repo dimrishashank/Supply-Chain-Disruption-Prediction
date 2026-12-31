@@ -1,5 +1,7 @@
 # Supply Chain Disruption Prediction System
 
+[![CI pytest](https://github.com/dimrishashank/Supply-Chain-Disruption-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/dimrishashank/Supply-Chain-Disruption-Prediction/actions/workflows/ci.yml)
+
 **Author:** Shashank Dimri  
 **Project Type:** Solo End-to-End Machine Learning & Econometric Risk Intelligence System
 
