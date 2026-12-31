@@ -2,12 +2,17 @@
 
 [![CI pytest](https://github.com/dimrishashank/Supply-Chain-Disruption-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/dimrishashank/Supply-Chain-Disruption-Prediction/actions/workflows/ci.yml)
 
-**Author:** Shashank Dimri  
-**Project Type:** Solo End-to-End Machine Learning & Econometric Risk Intelligence System
+**Repository maintainer:** Shashank Dimri  
+**Project Type:** Collaborative supply-chain forecasting project
 
-An end-to-end early-warning machine learning system for forecasting **4-week-ahead critical material supply chain disruptions** across four strategic commodities (**Copper**, **Lithium**, **DRAM**, and **Neon**) using real historical market prices, macro volatility (`^VIX`), trade-policy alerts, and causal historical disruption signals — backed by `TreeExplainer` SHAP attributions and an interactive 4-page Streamlit dashboard.
+An end-to-end early-warning machine learning system for forecasting **4-week-ahead critical material supply chain disruptions** across four strategic commodities (**Copper**, **Lithium**, **DRAM**, and **Neon**) using real historical market prices, macro volatility (`^VIX`), trade-policy alerts, and historical disruption signals — backed by `TreeExplainer` SHAP attributions and an interactive 4-page Streamlit dashboard.
 
 ---
+
+<!-- measurement-notes-v2 -->
+> **[Check the panel, compare model scores and time a local SQLite JOIN](docs/measurement-notes.md)**
+> The three-person project originated in a mentoring programme at Pheme Software. The public evaluation uses 18 inputs, including three shifted disruption features. The four-week label horizon deserves a separate check at the date boundary.
+<!-- /measurement-notes-v2 -->
 
 ## Architecture Overview
 
@@ -20,7 +25,7 @@ An end-to-end early-warning machine learning system for forecasting **4-week-ahe
 ## Key Highlights
 
 - **Real Market & Policy Data Pipeline:** Fetches weekly market series from Yahoo Finance (`HG=F`, `LIT`, `MU`, `LIN`, and macro `^VIX`), integrates curated trade-policy alerts and historical ground-truth disruption events (2018–2024), and builds a consolidated weekly panel (exact **`1,308`** labeled samples across 4 resources: `327` each; raw `combined_weekly.csv` has `1,356` rows before `12`-week rolling warm-up drops `48` rows; zero missing values).
-- **Zero Target Leakage:** Uses `18` scale-invariant causal features (`8` rolling price/market dynamics + `3` macro `^VIX` + `4` supply/trade-policy indicators + **`3` `shift(4)` lagged disruption-memory features**) and excludes raw non-stationary price/volume levels from model inputs.
+- **Feature construction:** Uses `18` model inputs (`8` rolling price/market dynamics + `3` macro `^VIX` + `4` supply/trade-policy indicators + **`3` `shift(4)` lagged disruption-memory features**) and excludes raw non-stationary price/volume levels from model inputs.
 - **Chronological Evaluation:** Trained and evaluated on a strict date-based 80/20 chronological split (`1,044` training rows / `264` out-of-sample test rows spanning all 4 commodities) with validation-only F1 decision-threshold tuning.
 - **Multi-Model Comparison:** Benchmarks **XGBoost**, **LightGBM**, and **FT-Transformer** (`tab-transformer-pytorch`) on identical splits with Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, and training latency.
 - **Real Explainability & Interactive UI:** Computes full `(1308, 18)` per-sample SHAP values (`outputs/shap/shap_values.npz`) and serves them live in a 4-page Streamlit application (`src/dashboard/app.py`) alongside historical disruption case studies backed directly by `data/processed/labeled_dataset.csv`.
@@ -42,14 +47,14 @@ An end-to-end early-warning machine learning system for forecasting **4-week-ahe
 
 ---
 
-## Causal Feature Schema (18 Model Inputs)
+## Feature schema (18 Model Inputs)
 
 All tree and transformer models operate exclusively on these 18 scale-invariant features:
 
 - **Price & Market Dynamics:** `price_change_4w`, `price_change_12w`, `price_volatility_4w`, `price_volatility_12w`, `price_momentum`, `price_acceleration`, `drawdown_12w`, `volume_ratio_4w`
 - **Macro Volatility (`^VIX`):** `vix_close`, `vix_ma_4w`, `vix_change_4w`
 - **Supply & Trade Policy Exposure:** `country_concentration`, `trade_restriction_active`, `export_restriction_active`, `policy_shock_active`
-- **Lagged Causal Disruption Memory (`shift(4)`):** `past_disruption_weeks`, `historical_risk_score`, `time_since_last_disruption`
+- **Lagged disruption history (`shift(4)`):** `past_disruption_weeks`, `historical_risk_score`, `time_since_last_disruption`
 
 Top global SHAP drivers (`outputs/shap/feature_importance.csv`): `time_since_last_disruption` (`2.0768`), `vix_ma_4w` (`1.1594`), `price_volatility_12w` (`0.6438`), `country_concentration` (`0.4727`), `past_disruption_weeks` (`0.4598`), `historical_risk_score` (`0.4434`), `vix_change_4w` (`0.3950`), `price_momentum` (`0.2931`), `vix_close` (`0.2228`).
 
