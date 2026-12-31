@@ -13,10 +13,12 @@ An end-to-end early-warning machine learning system for forecasting **4-week-ahe
   <img src="assets/graphics/pipeline-architecture.svg" alt="Supply Chain Disruption Forecasting & Explainable AI Architecture" width="100%"/>
 </p>
 
+> **Data Provenance & Scope:** Every dataset committed in this repository is sourced from **public data** — Yahoo Finance market proxies (`HG=F`, `LIT`, `MU`, `LIN`, `^VIX`), documented public historical disruption events (`2018–2024`), and curated Global Trade Alert (GTA) interventions. **No proprietary or employer-internal data is included.**
+
 ## Key Highlights
 
-- **Real Market & Policy Data Pipeline:** Fetches weekly market series from Yahoo Finance (`HG=F`, `LIT`, `MU`, `LIN`, and macro `^VIX`), integrates curated trade-policy alerts and historical ground-truth disruption events (2018–2024), and builds a consolidated weekly panel (`1,308` labeled samples across 4 resources, zero missing values).
-- **Zero Target Leakage:** Uses 18 scale-invariant causal features (`price_change_4w`, `price_volatility_12w`, `drawdown_12w`, `volume_ratio_4w`, `vix_close`, `vix_ma_4w`, `country_concentration`, 4-week-lagged `shift(4)` disruption history, and trade/export policy indicators) and excludes raw non-stationary price/volume levels from model inputs.
+- **Real Market & Policy Data Pipeline:** Fetches weekly market series from Yahoo Finance (`HG=F`, `LIT`, `MU`, `LIN`, and macro `^VIX`), integrates curated trade-policy alerts and historical ground-truth disruption events (2018–2024), and builds a consolidated weekly panel (exact **`1,308`** labeled samples across 4 resources: `327` each; raw `combined_weekly.csv` has `1,356` rows before `12`-week rolling warm-up drops `48` rows; zero missing values).
+- **Zero Target Leakage:** Uses `18` scale-invariant causal features (`8` rolling price/market dynamics + `3` macro `^VIX` + `4` supply/trade-policy indicators + **`3` `shift(4)` lagged disruption-memory features**) and excludes raw non-stationary price/volume levels from model inputs.
 - **Chronological Evaluation:** Trained and evaluated on a strict date-based 80/20 chronological split (`1,044` training rows / `264` out-of-sample test rows spanning all 4 commodities) with validation-only F1 decision-threshold tuning.
 - **Multi-Model Comparison:** Benchmarks **XGBoost**, **LightGBM**, and **FT-Transformer** (`tab-transformer-pytorch`) on identical splits with Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, and training latency.
 - **Real Explainability & Interactive UI:** Computes full `(1308, 18)` per-sample SHAP values (`outputs/shap/shap_values.npz`) and serves them live in a 4-page Streamlit application (`src/dashboard/app.py`) alongside historical disruption case studies backed directly by `data/processed/labeled_dataset.csv`.
@@ -53,13 +55,29 @@ Top global SHAP drivers (`outputs/shap/feature_importance.csv`): `time_since_las
 
 ## Benchmark Results (Chronological Hold-Out Test Split)
 
-Evaluated on the `264`-row out-of-sample chronological test set (`outputs/evaluation_report.csv`):
+Evaluated on the `264`-row out-of-sample chronological test set (`1,044 / 264` = `79.82% / 20.18%`, `outputs/evaluation_report.csv` & `outputs/baseline_comparison.csv`):
 
-| Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC | PR-AUC | Train Time |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **XGBoost** | **0.8068** | **0.9535** | 0.4556 | **0.6165** | **0.8526** | **0.8315** | **0.22 s** |
-| **LightGBM** | 0.7955 | 0.8750 | 0.4667 | 0.6087 | 0.8368 | 0.7901 | 1.52 s |
-| **FT-Transformer** | 0.6288 | 0.4630 | **0.5556** | 0.5051 | 0.6265 | 0.4210 | 74.02 s |
+| Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC | PR-AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| Dummy (`most_frequent`) | 0.6591 | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.3409 |
+| Logistic Regression | 0.7121 | 0.6250 | 0.3889 | 0.4795 | 0.7418 | 0.5949 |
+| **XGBoost** *(default thr `0.55`)* | **0.8068** | **0.9535** | 0.4556 | **0.6165** | **0.8526** | **0.8315** |
+| LightGBM | 0.7955 | 0.8750 | 0.4667 | 0.6087 | 0.8368 | 0.7901 |
+| FT-Transformer | 0.6288 | 0.4630 | **0.5556** | 0.5051 | 0.6265 | 0.4210 |
+
+- **Metric Clarification:** XGBoost (`0.8526` ROC-AUC) leads **FT-Transformer** (`0.6265`) by **`+0.2261` ROC-AUC points** (`+36.1%` relative), **Logistic Regression** (`0.7418`) by **`+0.1108` points** (`+14.9%` relative), and **LightGBM** (`0.8368`) by `+0.0158` points.
+- **Zero-SHAP Diagnostic:** `policy_shock_active` has `0.0` mean SHAP importance because only **`12 / 1,044` (`1.15%`)** training rows are non-zero (`36 / 1,308` overall), so tree splits favor denser correlated risk features (`time_since_last_disruption`, `vix_ma_4w`, `price_volatility_12w`).
+
+### Precision–Recall Threshold Trade-off (`scripts/run_baselines_and_thresholds.py` → `outputs/xgb_threshold_sweep.csv`)
+
+At the saved threshold (`0.55`), XGBoost favors ultra-low false alarms (`95.35%` precision, `45.56%` recall). Lowering the alert threshold substantially improves early-warning coverage:
+
+| Threshold | Accuracy | Precision | Recall | F1 Score | Flagged Weeks |
+|---:|---:|---:|---:|---:|---:|
+| `0.20` | 0.8371 | 0.8133 | **0.6778** | **0.7394** | 75 |
+| `0.40` | **0.8409** | 0.9138 | 0.5889 | 0.7162 | 58 |
+| `0.50` | 0.8182 | 0.9375 | 0.5000 | 0.6522 | 48 |
+| `0.60` | 0.7879 | **1.0000** | 0.3778 | 0.5484 | 34 |
 
 <p align="center">
   <img src="outputs/roc_curves.png" alt="ROC Curves Across Evaluated Models" width="48%"/>
